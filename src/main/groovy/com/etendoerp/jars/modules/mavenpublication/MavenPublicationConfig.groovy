@@ -77,6 +77,9 @@ class MavenPublicationConfig {
                  */
                 moduleJar.from(moduleLocation) {
                     include("build/classes/**")
+                    // Test outputs of the Gradle compile tasks: Gradle 9 fails the build when the jar reads them
+                    // without a task dependency (implicit dependency). They were never meant to be in the jar.
+                    exclude("build/classes/*/test/**")
                     into(destinationDir)
                 }
 

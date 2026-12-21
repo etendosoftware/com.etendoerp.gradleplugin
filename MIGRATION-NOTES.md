@@ -99,6 +99,19 @@ in `ModulesConfigurationLoader`).
   plugin's own resolvable configurations and are not affected (not yet exercised at run time: expand and
   publish tasks).
 
+## G9. Module jars read the test class output (implicit dependency)
+
+Runtime · Plugin code. `./gradlew test --tests "<module>.*"` in a project with source modules (as the CI
+bundle tests job runs it) fails: `A problem was found with the configuration of task
+':modules:<module>:compileTestJava' … Property has implicit dependency … Task ':modules:<module>:jar' uses
+this output of task ':modules:<module>:compileTestJava' without declaring an explicit or implicit dependency`.
+
+- Cause: the module jar copies `build/classes/**` of the module (classes the build validations compile with
+  Ant), which takes in `build/classes/java/test`, the default output of the module's `compileTestJava`.
+  Gradle 8 did not validate it (that task is `NO-SOURCE` in modules, see CI bundle-tests-8); Gradle 9 does.
+- Change: `JarTaskGenerator` and `MavenPublicationConfig` exclude `build/classes/*/test/**` from that copy.
+  Test classes were never meant to be in the jar.
+
 ## Checked and still available in Gradle 9.9.4
 
 `Project.getBuildDir()` (deprecated, still works; 43 uses), `Project.task(…)`, `TaskContainer.create(…)`,
