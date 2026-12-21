@@ -7,7 +7,6 @@ import com.etendoerp.publication.PublicationUtils
 import com.etendoerp.publication.configuration.pom.PomConfigurationContainer
 import com.etendoerp.publication.taskloaders.PublicationTaskLoader
 import org.gradle.api.Project
-import org.gradle.api.internal.artifacts.configurations.DefaultConfiguration
 
 /**
  * This class configures all the module subprojects sourcesSets.
@@ -61,8 +60,7 @@ class ModulesConfigurationLoader {
                     }
 
                     // Configuration used later to perform the resolution of dependencies
-                    DefaultConfiguration defaultCopy = subproject.configurations.default.copyRecursive() as DefaultConfiguration
-                    subproject.configurations.add(defaultCopy)
+                    ModulesConfigurationUtils.createDefaultConfigCopy(subproject)
 
                     // Exclude the core dependency
                     def excludeCoreDependency = extension.excludeCoreDependencyFromSubprojectConfigurations

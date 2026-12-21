@@ -9,13 +9,48 @@ import com.etendoerp.publication.configuration.pom.PomConfigurationContainer
 import com.etendoerp.publication.configuration.pom.PomProjectContainer
 import org.gradle.api.Project
 import org.gradle.api.artifacts.Configuration
-import org.gradle.api.internal.artifacts.configurations.DefaultConfiguration
+import org.gradle.api.artifacts.Dependency
 import org.gradle.api.internal.artifacts.dependencies.DefaultExternalModuleDependency
 import org.gradle.api.internal.artifacts.dependencies.DefaultProjectDependency
 
 class ModulesConfigurationUtils {
 
     static final String DEFAULT_CONFIG_COPY = "defaultCopy"
+
+    /**
+     * Creates the resolvable copy of the project's 'default' configuration ({@link #DEFAULT_CONFIG_COPY})
+     * used later to resolve the module dependencies.
+     *
+     * Before Gradle 9 this was 'default.copyRecursive()'. Gradle 9 makes 'default' consumable only and
+     * refuses copyRecursive() on it, so the copy is built here with what copyRecursive() copied:
+     * the dependencies and dependency constraints of the whole hierarchy, the exclude rules and the
+     * transitive flag. 'default' declares no attributes, so there are none to copy.
+     */
+    static Configuration createDefaultConfigCopy(Project project) {
+        Configuration source = project.configurations.getByName(Dependency.DEFAULT_CONFIGURATION)
+        Configuration copy = project.configurations.create(DEFAULT_CONFIG_COPY)
+        copy.canBeConsumed = false
+        copy.canBeResolved = true
+        copy.transitive = source.transitive
+        copy.description = "Resolvable copy of the 'default' configuration (Etendo plugin)."
+        source.allDependencies.each { copy.dependencies.add(it.copy()) }
+        source.allDependencyConstraints.each { copy.dependencyConstraints.add(it) }
+        source.hierarchy.each { Configuration conf ->
+            conf.excludeRules.each { rule ->
+                Map<String, String> exclude = [:]
+                if (rule.group) {
+                    exclude.group = rule.group
+                }
+                if (rule.module) {
+                    exclude.module = rule.module
+                }
+                if (exclude) {
+                    copy.exclude(exclude)
+                }
+            }
+        }
+        return copy
+    }
 
     /**
      * Configure each subproject with the POM container which holds the defined dependencies,
@@ -40,8 +75,7 @@ class ModulesConfigurationUtils {
     }
 
     static void configureMainProject(Project mainProject, Map<String, Project> subprojectNamesMap) {
-        DefaultConfiguration defaultCopy = mainProject.configurations.default.copyRecursive() as DefaultConfiguration
-        mainProject.configurations.add(defaultCopy)
+        createDefaultConfigCopy(mainProject)
 
         configurePomContainer(mainProject, mainProject, subprojectNamesMap)
     }

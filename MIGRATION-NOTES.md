@@ -77,6 +77,22 @@ Compile/Runtime · Tests.
   non-interface types requires a code generation library`, 166 failures): added `testRuntimeOnly`
   `net.bytebuddy:byte-buddy:1.17.7` and `org.objenesis:objenesis:3.4`.
 
+## G8. `copyRecursive()` on the `default` configuration refused
+
+Runtime · Plugin code. Every build fails while configuring the project:
+`Calling configuration method 'copyRecursive()' is not allowed for configuration 'default', which has permitted
+usage(s): Consumable` (`ModulesConfigurationUtils.configureMainProject`, and the same call per module subproject
+in `ModulesConfigurationLoader`).
+
+- Cause: Gradle 9 makes `default` consumable only; `copyRecursive()` is only allowed on resolvable
+  configurations.
+- Change: `ModulesConfigurationUtils.createDefaultConfigCopy(project)` builds the `defaultCopy` configuration
+  explicitly, with what `copyRecursive()` copied: dependencies and dependency constraints of the whole
+  hierarchy, exclude rules, transitive flag; resolvable, not consumable. `default` declares no attributes.
+  The other `copyRecursive()` calls (`DependencyProcessor`, `ResolutionUtils`, `ExpandUtils`) copy the
+  plugin's own resolvable configurations and are not affected (not yet exercised at run time: expand and
+  publish tasks).
+
 ## Checked and still available in Gradle 9.9.4
 
 `Project.getBuildDir()` (deprecated, still works; 43 uses), `Project.task(…)`, `TaskContainer.create(…)`,
@@ -93,7 +109,8 @@ Compile/Runtime · Tests.
 | 2026-12-21 | 8.12.1 / 17 | compile (baseline, before changes) | OK |
 | 2026-12-21 | 9.9.4 / 17 | unit specs (`consistency`, `connections`, `autoconfig`, `setup`, `legacy`, `dependencies`): 501 + 18 new | all pass |
 | — | 9.9.4 / 17 | TestKit suites (`com.etendoerp.gradle.tests.*`, need PostgreSQL + Nexus) | pending |
-| — | 9.9.4 / 17 | real project test run (publishToMavenLocal + an Etendo environment) | pending |
+| 2026-12-21 | 9.9.4 / 17 | real project, core in source format (`Classic/EtendoCoreG9`, copy of the Classic core env, Tomcat 11.0.29, PG 18.2), plugin from `publishToMavenLocal`, testing plugin still 3.0.0-SNAPSHOT: `tasks`, `setup`, `update.database`, `compile.complete`, `smartbuild`, Tomcat start, login, JSON REST datasource | all OK after G8 |
+| — | 9.9.4 / 17 | expand, publish, module JAR install tasks; bundles environment | pending |
 
 ## Pending
 
@@ -101,4 +118,12 @@ Compile/Runtime · Tests.
   `url x`), multi-string dependency notation (`group: …, name: …`), external process (`git rev-parse`) at
   configuration time.
 - `project.buildDir` → `project.layout.buildDirectory` (43 uses, deprecated, not removed in 9).
+- Deprecations printed by the test run (`--warning-mode all`), all removed in Gradle 10: `Project.getAnt()`
+  (11×) and `Task.getAnt()` (2×) — the plugin drives `build.xml` through Ant, so Gradle 10 needs a different
+  Ant bridge; `MavenArtifactRepository.getArtifactUrls()`; `DomainObjectCollection.findAll(Closure)`
+  (`ResolverDependencyUtils.mainProjectDependencies`, …); a `Project` object used as dependency notation;
+  `AbstractCompile.destinationDir`.
+- Known, not from this work: `log4j ERROR Appenders contains an invalid element or attribute
+  "OBRebuildAppender"` at Tomcat start and in Ant tasks; already in the environment's log of 2026-11-27
+  (Gradle 8).
 - Java 25 (after the Gradle 9 work is verified).
