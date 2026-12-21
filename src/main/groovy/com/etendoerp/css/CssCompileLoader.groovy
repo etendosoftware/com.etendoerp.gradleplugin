@@ -1,5 +1,7 @@
 package com.etendoerp.css
 
+import com.etendoerp.gradleutils.ProjectExec
+
 import org.gradle.api.Project
 import org.gradle.api.file.FileTree
 
@@ -26,7 +28,7 @@ class CssCompileLoader {
                         println(it)
                         gen_css.add(css_fl)
                         List argsList = [less_fl, css_fl, styleArg]
-                        project.exec {
+                        ProjectExec.exec(project) {
                             executable "sass"
                             args argsList
                         }

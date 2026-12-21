@@ -1,5 +1,7 @@
 package com.etendoerp.setup.applicator
 
+import com.etendoerp.gradleutils.ProjectExec
+
 import com.etendoerp.setup.ModuleManager
 import org.gradle.api.Project
 
@@ -77,7 +79,7 @@ class ModuleApplicator {
                 // Branch specified, try to clone it
                 try {
                     println "*** git: ${url} (branch: ${branch})"
-                    project.exec {
+                    ProjectExec.exec(project) {
                         workingDir modulesDir
                         commandLine 'git', 'clone', '-b', branch, url, moduleName
                     }
@@ -90,7 +92,7 @@ class ModuleApplicator {
                 // No branch specified, try main first, then master
                 try {
                     println "*** git: ${url} (trying branch: main)"
-                    project.exec {
+                    ProjectExec.exec(project) {
                         workingDir modulesDir
                         commandLine 'git', 'clone', '-b', 'main', url, moduleName
                     }
@@ -100,7 +102,7 @@ class ModuleApplicator {
                     project.logger.info("Branch 'main' not found, trying 'master'...")
                     try {
                         println "*** git: ${url} (trying branch: master)"
-                        project.exec {
+                        ProjectExec.exec(project) {
                             workingDir modulesDir
                             commandLine 'git', 'clone', '-b', 'master', url, moduleName
                         }
@@ -111,7 +113,7 @@ class ModuleApplicator {
                         project.logger.info("Branch 'master' not found, trying default branch...")
                         try {
                             println "*** git: ${url} (using default branch)"
-                            project.exec {
+                            ProjectExec.exec(project) {
                                 workingDir modulesDir
                                 commandLine 'git', 'clone', url, moduleName
                             }

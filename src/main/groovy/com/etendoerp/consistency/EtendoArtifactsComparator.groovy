@@ -3,7 +3,6 @@ package com.etendoerp.consistency
 import com.etendoerp.legacy.dependencies.container.ArtifactDependency
 import com.etendoerp.legacy.dependencies.container.DependencyType
 import org.gradle.api.Project
-import org.gradle.util.VersionNumber
 
 import javax.annotation.Nullable
 
@@ -57,8 +56,8 @@ class EtendoArtifactsComparator {
         }
 
         try {
-            VersionNumber localModule = VersionNumber.parse(localModule.versionParser)
-            VersionNumber installedModule = VersionNumber.parse(installedModule.versionParser)
+            ArtifactVersionNumber localModule = ArtifactVersionNumber.parse(localModule.versionParser)
+            ArtifactVersionNumber installedModule = ArtifactVersionNumber.parse(installedModule.versionParser)
 
             this.comparisonResult = localModule.compareTo(installedModule)
             this.versionStatus = VersionStatus.EQUAL

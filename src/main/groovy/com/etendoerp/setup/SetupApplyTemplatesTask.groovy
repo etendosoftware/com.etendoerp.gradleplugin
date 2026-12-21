@@ -1,5 +1,7 @@
 package com.etendoerp.setup
 
+import com.etendoerp.gradleutils.ProjectExec
+
 import com.etendoerp.setup.applicator.TemplateApplicator
 import com.etendoerp.setup.template.Template
 import com.etendoerp.setup.template.TemplateResolver
@@ -83,7 +85,7 @@ class SetupApplyTemplatesTask extends DefaultTask {
                     project.logger.warn("⚠ Gradle wrapper not found, skipping setup execution")
                     project.logger.warn("  Please run './gradlew setup' manually to apply changes")
                 } else {
-                    def result = project.exec {
+                    def result = ProjectExec.exec(project) {
                         workingDir project.projectDir
                         commandLine gradlewCommand, 'setup', '--console=plain'
                         ignoreExitValue = true

@@ -139,7 +139,7 @@ class ResolverDependencyUtils {
             def name = dependency.name
             if (dependency instanceof DefaultProjectDependency) {
                 DefaultProjectDependency projectDependency = dependency as DefaultProjectDependency
-                def artifact = projectDependency.getDependencyProject().findProperty("artifact")
+                def artifact = project.project(projectDependency.path).findProperty("artifact")
                 if (artifact) {
                     name = artifact
                 }

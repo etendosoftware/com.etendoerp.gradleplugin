@@ -1,5 +1,7 @@
 package com.etendoerp.setup
 
+import com.etendoerp.gradleutils.ProjectExec
+
 import org.gradle.api.Project
 
 /**
@@ -141,7 +143,7 @@ class ModuleManager {
         try {
             // Get current branch
             def branchResult = new ByteArrayOutputStream()
-            project.exec {
+            ProjectExec.exec(project) {
                 workingDir moduleDir
                 commandLine 'git', 'rev-parse', '--abbrev-ref', 'HEAD'
                 standardOutput = branchResult
@@ -151,7 +153,7 @@ class ModuleManager {
             
             // Get remote URL
             def remoteResult = new ByteArrayOutputStream()
-            project.exec {
+            ProjectExec.exec(project) {
                 workingDir moduleDir
                 commandLine 'git', 'remote', 'get-url', 'origin'
                 standardOutput = remoteResult

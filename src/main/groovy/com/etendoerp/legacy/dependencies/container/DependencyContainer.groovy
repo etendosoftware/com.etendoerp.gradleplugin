@@ -10,7 +10,6 @@ import org.gradle.api.artifacts.Dependency
 import org.gradle.api.artifacts.ResolveException
 import org.gradle.api.artifacts.ResolvedArtifact
 import org.gradle.api.file.FileTree
-import org.gradle.api.specs.Specs
 import org.gradle.internal.component.external.model.DefaultModuleComponentIdentifier
 
 class DependencyContainer {
@@ -72,7 +71,7 @@ class DependencyContainer {
                 showUnresolvedArtifactsException(this.project, re)
                 throw re
             }
-            resolvedArtifacts = this.configuration.resolvedConfiguration.lenientConfiguration.getArtifacts(Specs.satisfyAll())
+            resolvedArtifacts = this.configuration.resolvedConfiguration.lenientConfiguration.getArtifacts()
         }
 
         // TODO: Improvement, detect the unresolved dependencies if the flag 'ignoreUnresolvedArtifacts'
