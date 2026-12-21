@@ -88,7 +88,13 @@ in `ModulesConfigurationLoader`).
   configurations.
 - Change: `ModulesConfigurationUtils.createDefaultConfigCopy(project)` builds the `defaultCopy` configuration
   explicitly, with what `copyRecursive()` copied: dependencies and dependency constraints of the whole
-  hierarchy, exclude rules, transitive flag; resolvable, not consumable. `default` declares no attributes.
+  hierarchy, exclude rules, transitive flag; resolvable and consumable, like the old copy. `default`
+  declares no attributes.
+- It must stay consumable: the root project depends on each module's `defaultCopy` by name
+  (`configurePomContainer` sets it as the `DefaultProjectDependency` target configuration). A first version
+  made it resolvable only; a project with source modules (`Classic/EtendoBaseG9`) then failed while
+  configuring: `A dependency was declared on configuration 'defaultCopy' of 'project ':modules:…'' but no
+  variant with that configuration name exists`. A project without modules does not hit it.
   The other `copyRecursive()` calls (`DependencyProcessor`, `ResolutionUtils`, `ExpandUtils`) copy the
   plugin's own resolvable configurations and are not affected (not yet exercised at run time: expand and
   publish tasks).

@@ -24,12 +24,15 @@ class ModulesConfigurationUtils {
      * Before Gradle 9 this was 'default.copyRecursive()'. Gradle 9 makes 'default' consumable only and
      * refuses copyRecursive() on it, so the copy is built here with what copyRecursive() copied:
      * the dependencies and dependency constraints of the whole hierarchy, the exclude rules and the
-     * transitive flag. 'default' declares no attributes, so there are none to copy.
+     * transitive flag. 'default' declares no attributes, so there are none to copy. The copy stays
+     * consumable, as before, because other projects target it by name.
      */
     static Configuration createDefaultConfigCopy(Project project) {
         Configuration source = project.configurations.getByName(Dependency.DEFAULT_CONFIGURATION)
         Configuration copy = project.configurations.create(DEFAULT_CONFIG_COPY)
-        copy.canBeConsumed = false
+        // Resolvable and consumable, like the copyRecursive() copy: the root project depends on each
+        // module's copy by name (DefaultProjectDependency.targetConfiguration, see configurePomContainer).
+        copy.canBeConsumed = true
         copy.canBeResolved = true
         copy.transitive = source.transitive
         copy.description = "Resolvable copy of the 'default' configuration (Etendo plugin)."
