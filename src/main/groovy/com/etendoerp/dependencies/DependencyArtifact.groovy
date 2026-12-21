@@ -1,5 +1,7 @@
 package com.etendoerp.dependencies
 
+import groovy.ant.AntBuilder
+
 import com.etendoerp.dependencies.repository.RepositoryResolver
 import com.etendoerp.jars.FileExtensions
 import org.gradle.api.Project

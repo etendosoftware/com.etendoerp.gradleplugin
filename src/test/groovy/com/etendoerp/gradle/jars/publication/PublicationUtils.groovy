@@ -1,5 +1,7 @@
 package com.etendoerp.gradle.jars.publication
 
+import groovy.xml.XmlParser
+
 import com.etendoerp.publication.configuration.pom.PomConfigurationContainer
 import groovy.json.JsonSlurper
 

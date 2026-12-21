@@ -1,5 +1,7 @@
 package com.etendoerp.gradle.jars.modules
 
+import groovy.ant.AntBuilder
+
 import com.etendoerp.gradle.jars.JarsUtils
 import com.etendoerp.gradle.jars.EtendoMockupSpecificationTest
 import org.gradle.internal.impldep.org.apache.commons.io.FileUtils

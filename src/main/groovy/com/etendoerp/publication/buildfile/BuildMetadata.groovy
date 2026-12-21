@@ -1,5 +1,7 @@
 package com.etendoerp.publication.buildfile
 
+import groovy.xml.XmlParser
+
 import com.etendoerp.core.CoreMetadata
 import com.etendoerp.jars.FileExtensions
 import com.etendoerp.jars.PathUtils

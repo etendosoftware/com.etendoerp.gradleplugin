@@ -1,5 +1,7 @@
 package com.etendoerp.legacy.utils
 
+import groovy.xml.XmlParser
+
 import org.gradle.api.Project
 import org.gradle.api.internal.tasks.userinput.UserInputHandler
 

@@ -96,18 +96,23 @@ dependencies {
     implementation("jaxen:jaxen:1.1.4") {
         exclude group: 'jdom', module: 'jdom'
     }
-    implementation("org.codehaus.groovy:groovy-sql:3.0.22")
-    implementation("org.codehaus.groovy:groovy-ant:3.0.22")
+    // Groovy comes from Gradle itself (Gradle 9.9.4 ships Groovy 4.0.33, including groovy-ant).
+    // groovy-sql is not bundled: use the same Groovy version and keep Groovy core off the plugin classpath.
+    implementation("org.apache.groovy:groovy-sql:4.0.33") {
+        transitive = false
+    }
 
-    testImplementation 'org.codehaus.groovy:groovy-all:3.0.22'
-    testImplementation platform("org.spockframework:spock-bom:2.0-M4-groovy-3.0")
+    testImplementation platform("org.spockframework:spock-bom:2.3-groovy-4.0")
     testImplementation 'org.spockframework:spock-core'
+    // Spock 2.3 needs a code generation library to mock classes (2.0-M4 did not ask for one)
+    testRuntimeOnly 'net.bytebuddy:byte-buddy:1.17.7'
+    testRuntimeOnly 'org.objenesis:objenesis:3.4'
     testImplementation 'org.spockframework:spock-junit4'
     testImplementation 'org.junit.jupiter:junit-jupiter-api:5.9.2'
     testImplementation 'org.junit.jupiter:junit-jupiter-engine:5.9.2'
     testImplementation 'org.junit.platform:junit-platform-suite-api:1.9.2'
     testImplementation 'org.junit.platform:junit-platform-suite-engine:1.9.2'
-    testImplementation( "com.athaydes:spock-reports:2.0-groovy-3.0" ) {
+    testImplementation( "com.athaydes:spock-reports:2.5.1-groovy-4.0" ) {
         transitive = false // this avoids affecting your version of Groovy/Spock
     }
 

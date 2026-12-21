@@ -1,5 +1,7 @@
 package com.etendoerp.legacy.dependencies
 
+import groovy.xml.XmlParser
+
 import com.etendoerp.jars.FileExtensions
 import com.etendoerp.jars.PathUtils
 import com.etendoerp.legacy.dependencies.container.DependencyType
