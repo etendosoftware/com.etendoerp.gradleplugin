@@ -89,8 +89,9 @@ class DependencyProcessor {
             }
             List<File> modulesFiles = collectDependenciesFiles(this.dependencyContainer.mavenDependenciesFiles, applyDependenciesToMainProject)
             Set<ResolvedArtifact> runtimeArtifacts = project.configurations.runtimeClasspath.resolvedConfiguration.resolvedArtifacts
-            mavenDependenciesFiles.addAll(withoutSupersededVersions(modulesFiles,
-                    this.dependencyContainer.mavenDependenciesFiles.values(), runtimeArtifacts))
+            // Without the libraries of the modules, the runtime classpath can have an older version than they need
+            mavenDependenciesFiles.addAll(!applyDependenciesToMainProject ? modulesFiles :
+                    withoutSupersededVersions(modulesFiles, this.dependencyContainer.mavenDependenciesFiles.values(), runtimeArtifacts))
             mavenDependenciesFiles.addAll(
               project.configurations.runtimeClasspath.collect { File f -> f }
             )
