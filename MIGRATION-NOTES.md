@@ -112,6 +112,14 @@ this output of task ':modules:<module>:compileTestJava' without declaring an exp
 - Change: `JarTaskGenerator` and `MavenPublicationConfig` exclude `build/classes/*/test/**` from that copy.
   Test classes were never meant to be in the jar.
 
+## New tasks: `jasper.validate` and `jasper.migrate` (ETC-127)
+
+- They migrate the `.jrxml` files of the modules to JasperReports 7. Usage: migration guide of `etendo_core`, case D1.
+- Code: `com.etendoerp.jasper`. The Jasper 6 and Jasper 7 libraries are resolved when the task runs, in detached
+  configurations, and each has its own class loader. They are not dependencies of the plugin or of the project.
+- `ModelCopier` copies the design field by field and reports what has no place in Jasper 7; it never drops anything silently.
+- All the reports are converted in memory and checked before any file is written.
+
 ## Checked and still available in Gradle 9.9.4
 
 `Project.getBuildDir()` (deprecated, still works; 43 uses), `Project.task(…)`, `TaskContainer.create(…)`,

@@ -7,6 +7,7 @@ import com.etendoerp.dependencies.DependenciesLoader
 import com.etendoerp.dependencymanager.DependencyManagerLoader
 import com.etendoerp.externaltasks.ExternalTasksLoader
 import com.etendoerp.jars.JarLoader
+import com.etendoerp.jasper.JasperMigrationLoader
 import com.etendoerp.java.JavaCheckLoader
 import com.etendoerp.legacy.EtendoLegacy
 import com.etendoerp.legacy.ant.AntLoader
@@ -59,5 +60,6 @@ class EtendoPlugin implements Plugin<Project> {
         UninstallModuleLoader.load(project)
         ExternalTasksLoader.load(project)
         DependencyManagerLoader.load(project)
+        JasperMigrationLoader.load(project)
     }
 }
