@@ -14,6 +14,7 @@ import com.etendoerp.modules.ModulesConfigurationUtils
 import org.gradle.api.Project
 import org.gradle.api.artifacts.Configuration
 import org.gradle.api.artifacts.Dependency
+import org.gradle.api.artifacts.ResolvedArtifact
 
 /**
  * Class used to contain and process the Maven and Etendo dependencies.
@@ -86,7 +87,10 @@ class DependencyProcessor {
                 // The core does not support Jars, ignore performing resolution conflicts.
                 loadDependenciesFiles(false, false, true)
             }
-            mavenDependenciesFiles.addAll(collectDependenciesFiles(this.dependencyContainer.mavenDependenciesFiles, applyDependenciesToMainProject))
+            List<File> modulesFiles = collectDependenciesFiles(this.dependencyContainer.mavenDependenciesFiles, applyDependenciesToMainProject)
+            Set<ResolvedArtifact> runtimeArtifacts = project.configurations.runtimeClasspath.resolvedConfiguration.resolvedArtifacts
+            mavenDependenciesFiles.addAll(withoutSupersededVersions(modulesFiles,
+                    this.dependencyContainer.mavenDependenciesFiles.values(), runtimeArtifacts))
             mavenDependenciesFiles.addAll(
               project.configurations.runtimeClasspath.collect { File f -> f }
             )
@@ -110,6 +114,38 @@ class DependencyProcessor {
         dependencies.addAll(mavenDependenciesFiles)
         dependencies.addAll(etendoDependenciesFiles)
         return dependencies
+    }
+
+    /**
+     * The modules are resolved on their own, without the libraries of the core. The runtime classpath contains
+     * both, with one version of each library. When it has another version of a library that a module brings,
+     * the file of the module must not be used: the WebContent would have the library twice, and the version
+     * that Tomcat loads would depend on the order of the files.
+     * @param files The files collected from the modules
+     * @param modulesArtifacts The artifacts of those files
+     * @param runtimeArtifacts The artifacts of the runtime classpath
+     * @return The files, without the libraries that the runtime classpath has in another version
+     */
+    static List<File> withoutSupersededVersions(Collection<File> files, Collection<ArtifactDependency> modulesArtifacts,
+                                                Collection<ResolvedArtifact> runtimeArtifacts) {
+        Map<String, Set<String>> runtimeVersions = [:].withDefault { [] as Set }
+        runtimeArtifacts.each {
+            def id = it.moduleVersion.id
+            runtimeVersions[libraryKey(id.group, id.name, id.version, it.file)] << id.version
+        }
+        Set<File> superseded = modulesArtifacts.findAll {
+            if (!it.locationFile) {
+                return false
+            }
+            def key = libraryKey(it.group, it.name, it.version, it.locationFile)
+            runtimeVersions.containsKey(key) && !runtimeVersions[key].contains(it.version)
+        }.collect { it.locationFile } as Set
+        return files.findAll { !superseded.contains(it) }
+    }
+
+    /** Identifies a library without its version. The file name keeps apart the artifacts with a classifier. */
+    private static String libraryKey(String group, String name, String version, File file) {
+        return "${group}:${name}:${file.name.replace(version ?: '', '')}".toString()
     }
 
     void loadModulesCoreDependenciesToResolutionContainer(Configuration container) {
