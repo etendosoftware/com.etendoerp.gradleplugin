@@ -5,18 +5,13 @@ import org.gradle.api.GradleException
 import org.gradle.api.Project
 
 /**
- * Tasks that migrate the reports of the modules to JasperReports 7:
- * <pre>
- * ./gradlew jasper.validate [-Ppkg=module1,module2]
- * ./gradlew jasper.migrate  [-Ppkg=module1,module2] [-PskipInvalid=true]
- * </pre>
+ * Task that migrates the reports of the modules to JasperReports 7:
+ * <pre>./gradlew jasper.migrate [-Ppkg=module1,module2] [--check] [--skip-invalid]</pre>
  */
 class JasperMigrationLoader {
-    static final String VALIDATE_TASK = "jasper.validate"
     static final String MIGRATE_TASK = "jasper.migrate"
     static final String TASK_GROUP = "etendo migration"
     static final String MODULES_PROPERTY = PublicationUtils.MODULE_NAME_PROP
-    static final String SKIP_INVALID_PROPERTY = "skipInvalid"
 
     static final String JASPER_6 = "net.sf.jasperreports:jasperreports:6.21.4"
     static final List<String> JASPER_7 = ["", "-charts", "-barcode4j", "-jdt"].collect {
@@ -24,50 +19,11 @@ class JasperMigrationLoader {
     }
 
     static void load(Project project) {
-        project.tasks.register(VALIDATE_TASK) {
-            group = TASK_GROUP
-            description = "Checks if the reports of the modules can be migrated to JasperReports 7, without changing them. " +
-                    "-P${MODULES_PROPERTY}=<module>[,<module>] for some modules."
-            doLast { run(project, false) }
-        }
-        project.tasks.register(MIGRATE_TASK) {
+        project.tasks.register(MIGRATE_TASK, JasperMigrateTask) {
             group = TASK_GROUP
             description = "Validates the reports of the modules and migrates them to JasperReports 7. " +
-                    "-P${MODULES_PROPERTY}=<module>[,<module>] for some modules, " +
-                    "-P${SKIP_INVALID_PROPERTY}=true to migrate only the valid ones."
-            doLast { run(project, true) }
+                    "-P${MODULES_PROPERTY}=<module>[,<module>] for some modules, --check to only validate."
         }
-    }
-
-    static void run(Project project, boolean write) {
-        List<File> folders = findFolders(project)
-        boolean skipInvalid = project.findProperty(SKIP_INVALID_PROPERTY)?.toString() == "true"
-
-        new ReportConverter(jasper6Jars(project), jasper7Jars(project)).withCloseable { converter ->
-            ReportMigration migration = new ReportMigration(converter).validate(folders)
-            boolean migrate = write && (migration.invalid.isEmpty() || skipInvalid)
-            if (migrate) {
-                migration.write()
-            }
-            print(project, migration, migrate)
-
-            if (!migration.invalid.isEmpty() && !skipInvalid) {
-                throw new GradleException("${migration.invalid.size()} report(s) can't be migrated, see INVALID above. " +
-                        (write ? "No file was changed. Fix them, or migrate only the others with -P${SKIP_INVALID_PROPERTY}=true." : ""))
-            }
-        }
-    }
-
-    private static void print(Project project, ReportMigration migration, boolean migrated) {
-        def path = { project.rootDir.toPath().relativize(it) }
-        migration.converted.keySet().each { project.logger.lifecycle("${migrated ? 'MIGRATED ' : 'VALID    '} ${path(it)}") }
-        migration.toRecompile.each {
-            project.logger.lifecycle("RECOMPILE ${path(it)}: made with an older Jasper. Compile its .jrxml again, or delete it if it isn't used")
-        }
-        migration.invalid.each { file, reason -> project.logger.error("INVALID   ${path(file)}: ${reason}") }
-        project.logger.lifecycle("Reports: ${migration.converted.size()} ${migrated ? 'migrated' : 'to migrate'}, " +
-                "${migration.alreadyMigrated} already in the JasperReports 7 format, " +
-                "${migration.invalid.size()} invalid, ${migration.toRecompile.size()} to recompile")
     }
 
     /** The folders of the modules in the command line, or the one with all the modules. */

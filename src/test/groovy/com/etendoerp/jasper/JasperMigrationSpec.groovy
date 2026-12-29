@@ -76,7 +76,7 @@ class JasperMigrationSpec extends Specification {
         def built = copy(before("RptFIN_PaymentLines"), "modules/com.my.module/build/copy.jrxml")
 
         when:
-        execute(JasperMigrationLoader.MIGRATE_TASK)
+        execute()
 
         then:
         !ReportConverter.isOldFormat(report.bytes)
@@ -84,18 +84,18 @@ class JasperMigrationSpec extends Specification {
 
         when:
         def migrated = report.bytes
-        execute(JasperMigrationLoader.MIGRATE_TASK)
+        execute()
 
         then:
         report.bytes == migrated
     }
 
-    def "the validation doesn't change the reports"() {
+    def "with --check the reports are validated but not changed"() {
         given:
         def report = module("com.my.module", "RptFIN_PaymentLines")
 
         when:
-        execute(JasperMigrationLoader.VALIDATE_TASK)
+        execute(check: true)
 
         then:
         report.bytes == before("RptFIN_PaymentLines")
@@ -111,7 +111,7 @@ class JasperMigrationSpec extends Specification {
         assert original != before("RptFIN_PaymentLines")
 
         when:
-        execute(JasperMigrationLoader.MIGRATE_TASK)
+        execute()
 
         then:
         def e = thrown(GradleException)
@@ -120,7 +120,7 @@ class JasperMigrationSpec extends Specification {
         invalid.bytes == original
 
         when:
-        execute(JasperMigrationLoader.MIGRATE_TASK, [skipInvalid: "true"])
+        execute(skipInvalid: true)
 
         then:
         !ReportConverter.isOldFormat(valid.bytes)
@@ -139,7 +139,7 @@ class JasperMigrationSpec extends Specification {
         def other = module("com.my.other", "RptFIN_PaymentLines")
 
         when:
-        execute(JasperMigrationLoader.MIGRATE_TASK, [pkg: "com.my.module, com.my.core"])
+        execute([:], [pkg: "com.my.module, com.my.core"])
 
         then:
         !ReportConverter.isOldFormat(chosen.bytes)
@@ -153,7 +153,7 @@ class JasperMigrationSpec extends Specification {
         def report = module("com.my.module", "RptFIN_PaymentLines")
 
         when:
-        execute(JasperMigrationLoader.MIGRATE_TASK, [pkg: modules])
+        execute([:], [pkg: modules])
 
         then:
         def e = thrown(GradleException)
@@ -180,12 +180,24 @@ class JasperMigrationSpec extends Specification {
         migration.invalid.isEmpty()
     }
 
-    private void execute(String task, Map<String, String> properties = [:]) {
+    def "--check fails if a report is invalid"() {
+        given:
+        copy("<jasperReport xmlns=\"http://jasperreports.sourceforge.net/jasperreports\">".bytes, "modules/com.my.module/src/Invalid.jrxml")
+
+        when:
+        execute(check: true)
+
+        then:
+        thrown(GradleException)
+    }
+
+    private void execute(Map<String, Boolean> options = [:], Map<String, String> properties = [:]) {
         Project project = ProjectBuilder.builder().withProjectDir(root).withGradleUserHomeDir(GRADLE_HOME).build()
         project.repositories.mavenCentral()
         properties.each { name, value -> project.extensions.extraProperties.set(name, value) }
         JasperMigrationLoader.load(project)
-        def target = project.tasks.getByName(task)
+        def target = project.tasks.getByName(JasperMigrationLoader.MIGRATE_TASK)
+        options.each { name, value -> target.setProperty(name, value) }
         target.actions.each { it.execute(target) }
     }
 
